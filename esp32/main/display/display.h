@@ -1,0 +1,117 @@
+#ifndef DISPLAY_H
+#define DISPLAY_H
+
+extern "C" {
+#include "app/page/toast/toast.h"
+}
+#include "emoji_collection.h"
+#include "esp_lv_adapter.h"
+
+#ifndef CONFIG_USE_EMOTE_MESSAGE_STYLE
+#define HAVE_LVGL 1
+#include <lvgl.h>
+#endif
+
+#include <esp_timer.h>
+#include <esp_log.h>
+#include <esp_pm.h>
+
+#include <string>
+#include <chrono>
+
+class Theme {
+public:
+    Theme(const std::string& name) : name_(name) {}
+    virtual ~Theme() = default;
+
+    inline std::string name() const { return name_; }
+private:
+    std::string name_;
+};
+
+class Display {
+public:
+    Display();
+    virtual ~Display();
+
+    virtual void SetStatus(const char* status);
+    virtual void ShowNotification(const char* notification, int duration_ms = 3000);
+    virtual void ShowNotification(const std::string &notification, int duration_ms = 3000);
+    virtual void SetEmotion(const char* emotion);
+    virtual void SetChatMessage(const char* role, const char* content);
+    virtual void SetTheme(Theme* theme);
+    virtual Theme* GetTheme() { return current_theme_; }
+    virtual void UpdateStatusBar(bool update_all = false);
+    virtual void SetPowerSaveMode(bool on);
+
+    inline static void OpenToast(int32_t timeout_ms, const char *text, ...) {
+      va_list args;
+      va_start(args, text);
+      toast_open(timeout_ms, text, args);
+      va_end(args);
+    }
+
+    inline static void OpenToastProtected(int32_t timeout_ms, const char *text, ...) {
+      if (LockLvgl(2000)) {
+        va_list args;
+        va_start(args, text);
+        toast_open(timeout_ms, text, args);
+        va_end(args);
+        UnlockLvgl();
+      }
+    }
+
+    inline int width() const { return width_; }
+    inline int height() const { return height_; }
+
+    virtual bool Lock(int timeout_ms = 6000) = 0;
+    virtual void Unlock() = 0;
+
+    inline static bool LockLvgl(int32_t timeout_ms = 2000){
+        return esp_lv_adapter_lock(timeout_ms) == ESP_OK;
+    }
+
+    inline static void UnlockLvgl() {
+        return esp_lv_adapter_unlock();
+    }
+
+protected:
+    int width_ = 0;
+    int height_ = 0;
+
+    Theme* current_theme_ = nullptr;
+
+    friend class DisplayLockGuard;
+};
+
+
+class DisplayLockGuard {
+    bool is_lock_success = false;
+public:
+    DisplayLockGuard(Display *display) : display_(display) {
+        if (!display_->Lock(30000)) {
+            ESP_LOGE("Display", "Failed to lock display");
+            is_lock_success = false;
+        }else{
+            is_lock_success = true;
+        }
+    }
+    ~DisplayLockGuard() {
+        if(is_lock_success){
+            display_->Unlock();
+        }
+    }
+
+private:
+    Display *display_;
+};
+
+class NoDisplay : public Display {
+private:
+    virtual bool Lock(int timeout_ms = 0) override {
+        return true;
+    }
+    virtual void Unlock() override {}
+};
+
+#endif

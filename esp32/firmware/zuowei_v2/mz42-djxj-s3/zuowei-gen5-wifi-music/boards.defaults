@@ -1,0 +1,8 @@
+CONFIG_BOARD_PATH="../../firmware/zuowei_v2/00_camera"
+CONFIG_ASSETS_FIX_PATH="../firmware/_common_v2/assets_fix"
+
+CONFIG_WIFI_CONFIG_MODE_SSID_PREFIX="zuowei"
+CONFIG_DISABEL_4G_MODE=y
+
+CONFIG_CUSTOM_BOARD_TYPE="zuowei-gen5-wifi-music"
+

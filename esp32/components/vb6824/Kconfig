@@ -1,0 +1,73 @@
+menu "VB6824"
+	choice VB6824_TYPE
+    prompt "VB6824 Audio Type"
+    default VB6824_TYPE_OPUS_16K_20MS_PCM_16K
+    help
+        VB6824支持的音频类型
+    config VB6824_TYPE_PCM_16K
+        depends on !IDF_TARGET_ESP32C2
+        bool "PCM 16K (for dual wake word)"
+    config VB6824_TYPE_OPUS_16K_20MS_PCM_16K
+        bool "OPUS 16K 20ms(input) + PCM 16K(output)"
+	endchoice
+
+    config VB6824_DUAL_WAKE_WORD
+        bool "Enable Dual Wake Word (VB6824 + ESP32)"
+        default n
+        help
+            Enable dual wake word support:
+            - VB6824: "你好小智" (built-in, always works)
+            - ESP32: Custom wake words (ESP-SR)
+
+            Mode compatibility:
+            - PCM_16K: Full support (recommended, low overhead)
+            - OPUS_16K_20MS_PCM_16K: Full support with OPUS decoding
+
+            PSRAM required for ESP32 WakeNet.
+
+    choice VB6824_OPUS_DECODE_MODE
+        prompt "OPUS Decode Mode"
+        depends on VB6824_DUAL_WAKE_WORD && VB6824_TYPE_OPUS_16K_20MS_PCM_16K
+        default VB6824_OPUS_DECODE_SW
+        help
+            Select how to decode OPUS audio for ESP32 WakeNet.
+
+        config VB6824_OPUS_DECODE_SW
+            bool "Software Decoding"
+            help
+                Decode OPUS in software using OPUS decoder.
+                Pros: Works on all hardware
+                Cons: Higher CPU usage (~10% additional)
+
+        config VB6824_OPUS_DECODE_HW
+            bool "Hardware Acceleration (if available)"
+            help
+                Use hardware acceleration for OPUS decoding.
+                Pros: Lower CPU usage
+                Cons: Requires specific hardware support
+    endchoice
+
+    config VB6824_OTA_SUPPORT
+        bool "VB6824 OTA Support"
+        default n
+        select HTTPD_WS_SUPPORT
+
+    config VB6824_UART_PORT
+        int "UART Port"
+        default 1
+
+    config VB6824_UART_TASK_STACK_SIZE
+        int "UART Task Stack Size"
+        default 3072 if IDF_TARGET_ESP32C2
+        default 4096
+
+    config VB6824_SEND_USE_TASK
+        bool "Send Use Task"
+        default y
+
+    config VB6824_SEND_TASK_STACK_SIZE
+        int "Send Task Stack Size"
+        depends on VB6824_SEND_USE_TASK
+        default 3072
+
+endmenu

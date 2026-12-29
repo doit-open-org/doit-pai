@@ -1,0 +1,9 @@
+#pragma once
+
+#include <src/misc/lv_event.h>
+enum {
+  CUSTOM_EVENT_NONE = LV_EVENT_LAST + 1,
+  CUSTOM_EVENT_ENC_ROTARY,
+  CUSTOM_EVENT_ENC_CLICKED,
+  CUSTOM_EVENT_ENC_LONG_PRESSED,
+};
